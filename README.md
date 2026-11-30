@@ -1,4 +1,13 @@
-# OCR Platform API
+# OCR Platform skeleton
+
+A skeleton proposal, not a finished product: it shows the code structure and its rules.
+
+- `backend/`: Platform API, a layered modular monolith on FastAPI.
+- `pipeline/`: OCR Pipeline Service. It shares no code with the API.
+
+# Backend
+
+Paths and commands in this section are relative to `backend/`.
 
 FastAPI backend built as a **modular monolith**. It is one deployable application with one PostgreSQL database, split into independent domain modules. Each module can be developed, tested, replaced or removed without touching the others.
 
@@ -50,7 +59,7 @@ Inside a module the layers depend top-down: `routers → services → repositori
 - Dependencies must not form cycles.
 - `core` never imports from `modules`.
 
-These rules are enforced by `tests/test_architecture.py`, so a broken boundary fails CI.
+`tests/test_architecture.py` checks these rules, except the one about `relationship()`.
 
 ### Core
 
@@ -133,6 +142,7 @@ Rules:
 ## Getting started
 
 ```bash
+cd backend
 make install    # uv sync
 make db-up      # local PostgreSQL in Docker
 make migrate    # apply migrations of all modules
@@ -178,4 +188,27 @@ make test                          # all tests
 uv run pytest app/modules/pricing  # tests of one module
 ```
 
-Root `tests/` holds application-wide tests (architecture, app assembly); module tests live in `app/modules/<module>/tests`.
+`tests/` holds application-wide tests (architecture, app assembly); module tests live in `app/modules/<module>/tests`.
+
+# Pipeline
+
+Paths and commands in this section are relative to `pipeline/`.
+
+```
+src/ocr_pipeline/
+├── contracts/     # public contract; strategies may import only from here
+├── runner/        # stages: intake, preprocess, read, key, deliver
+├── strategies/    # plug-ins registered under the 'ocr.strategies' entry point
+├── registry/      # resolves the pinned strategy version
+├── llm_gateway/   # provider abstraction; only a fake provider for now
+├── adapters/      # storage, queue and Processing API clients
+└── launchers/     # batch, bench and local entry points
+```
+
+Workers write results through the API's internal Processing endpoint and never touch its database.
+
+```bash
+cd pipeline
+make install
+make test
+```
